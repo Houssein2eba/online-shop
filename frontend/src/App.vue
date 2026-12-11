@@ -13,8 +13,9 @@ const loading = ref(true)
 const pageError = ref('')
 const currentProduct = ref(null)
 const configLoaded = ref(false)
-const admin = reactive({ ready: false, csrfToken: '', error: '', busy: false })
+const admin = reactive({ ready: false, mustChangePassword: false, email: '', csrfToken: '', error: '', busy: false })
 const credentials = reactive({ email: '', password: '' })
+const passwordChange = reactive({ newPassword: '', confirmPassword: '' })
 const form = reactive(emptyProduct())
 const editingId = ref(null)
 const adminProducts = ref([])
@@ -44,7 +45,11 @@ async function request(path, options = {}) {
     headers,
   })
   const data = await response.json()
-  if (!response.ok) throw new Error(data.error || 'حدث خطأ غير متوقع.')
+  if (!response.ok) {
+    const error = new Error(data.error || 'حدث خطأ غير متوقع.')
+    error.status = response.status
+    throw error
+  }
   return data
 }
 
@@ -202,10 +207,13 @@ async function openAdmin() {
   try {
     const result = await request('/admin/session')
     admin.ready = true
+    admin.email = result.email
+    admin.mustChangePassword = result.mustChangePassword
     admin.csrfToken = result.csrfToken
-    await loadAdminProducts()
-  } catch {
+    if (!admin.mustChangePassword) await loadAdminProducts()
+  } catch (error) {
     admin.ready = false
+    if (error.status !== 401) admin.error = error.message
   }
 }
 
@@ -218,8 +226,30 @@ async function login() {
       body: JSON.stringify(credentials),
     })
     admin.ready = true
+    admin.email = result.email
+    admin.mustChangePassword = result.mustChangePassword
     admin.csrfToken = result.csrfToken
     credentials.password = ''
+    if (!admin.mustChangePassword) await loadAdminProducts()
+  } catch (error) {
+    admin.error = error.message
+  } finally {
+    admin.busy = false
+  }
+}
+
+async function changePassword() {
+  admin.busy = true
+  admin.error = ''
+  try {
+    const result = await request('/admin/password', {
+      method: 'POST',
+      body: JSON.stringify(passwordChange),
+    })
+    admin.mustChangePassword = result.mustChangePassword
+    admin.csrfToken = result.csrfToken
+    passwordChange.newPassword = ''
+    passwordChange.confirmPassword = ''
     await loadAdminProducts()
   } catch (error) {
     admin.error = error.message
@@ -298,6 +328,8 @@ async function logout() {
     await request('/admin/logout', { method: 'POST' })
   } finally {
     admin.ready = false
+    admin.mustChangePassword = false
+    admin.email = ''
     admin.csrfToken = ''
     adminProducts.value = []
   }
@@ -330,6 +362,18 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
         <label>كلمة المرور<input v-model="credentials.password" type="password" autocomplete="current-password" required /></label>
         <p v-if="admin.error" class="form-error" role="alert">{{ admin.error }}</p>
         <button class="button button-dark" :disabled="admin.busy">{{ admin.busy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول' }}</button>
+      </form>
+    </main>
+
+    <main v-else-if="admin.mustChangePassword" class="login-panel">
+      <p class="eyebrow">حماية الحساب</p>
+      <h1>غيّر كلمة المرور للمتابعة</h1>
+      <p class="muted">مرحبًا {{ admin.email }}، اختر كلمة مرور جديدة من 12 حرفًا على الأقل.</p>
+      <form class="admin-form login-form" @submit.prevent="changePassword">
+        <label>كلمة المرور الجديدة<input v-model="passwordChange.newPassword" type="password" autocomplete="new-password" minlength="12" required /></label>
+        <label>تأكيد كلمة المرور<input v-model="passwordChange.confirmPassword" type="password" autocomplete="new-password" minlength="12" required /></label>
+        <p v-if="admin.error" class="form-error" role="alert">{{ admin.error }}</p>
+        <button class="button button-dark" :disabled="admin.busy">{{ admin.busy ? 'جارٍ التحديث…' : 'تحديث كلمة المرور والمتابعة' }}</button>
       </form>
     </main>
 

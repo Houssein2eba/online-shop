@@ -18,9 +18,14 @@ final class ProductController
         $brand = trim((string) ($_GET['brand'] ?? ''));
         $ram = trim((string) ($_GET['ram'] ?? ''));
         $core = trim((string) ($_GET['core'] ?? ''));
-        $adminView = ($_GET['all'] ?? '') === '1' && AdminController::authenticated();
+        if (($_GET['all'] ?? '') === '1') {
+            if (!AdminController::authenticated()) {
+                Response::json(['error' => 'يلزم تسجيل الدخول بصلاحيات الإدارة.'], 401);
+            }
+            if (AdminController::mustChangePassword()) {
+                Response::json(['error' => 'غيّر كلمة المرور أولًا للمتابعة.'], 403);
+            }
 
-        if ($adminView) {
             Response::json(['products' => $this->products->all('', '', 'newest', true)]);
         }
         if ($ram !== '' && (!ctype_digit($ram) || (int) $ram < 1)) {
@@ -46,7 +51,8 @@ final class ProductController
     public function show(string $identifier): never
     {
         $product = $this->products->find($identifier);
-        if ($product === null || ($product['stock'] < 1 && !AdminController::authenticated())) {
+        $adminCanViewUnavailable = AdminController::authenticated() && !AdminController::mustChangePassword();
+        if ($product === null || ($product['stock'] < 1 && !$adminCanViewUnavailable)) {
             Response::json(['error' => 'المنتج غير موجود.'], 404);
         }
 

@@ -19,6 +19,12 @@ COPY app/ ./app/
 COPY database/ ./database/
 COPY public/ ./public/
 COPY routes/ ./routes/
+COPY docker-entrypoint.sh /usr/local/bin/laptop-store-entrypoint
 COPY --from=frontend-build /build/dist/ ./public/
+
+RUN chmod +x /usr/local/bin/laptop-store-entrypoint
+
+ENTRYPOINT ["/usr/local/bin/laptop-store-entrypoint"]
+CMD ["apache2-foreground"]
 
 EXPOSE 80

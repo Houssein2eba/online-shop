@@ -30,8 +30,13 @@ if ($method === 'POST' && $path === '/admin/login') {
 if ($method === 'GET' && $path === '/admin/session') {
     $admin->status();
 }
+if ($method === 'POST' && $path === '/admin/password') {
+    requireAuthenticated();
+    requireCsrf();
+    $admin->changePassword();
+}
 if ($method === 'POST' && $path === '/admin/logout') {
-    requireAdmin();
+    requireAuthenticated();
     requireCsrf();
     $admin->logout();
 }
@@ -54,6 +59,14 @@ if (preg_match('#^/admin/products(?:/(\d+))?$#', $path, $matches)) {
 Response::json(['error' => 'المسار المطلوب غير موجود.'], 404);
 
 function requireAdmin(): void
+{
+    requireAuthenticated();
+    if (AdminController::mustChangePassword()) {
+        Response::json(['error' => 'غيّر كلمة المرور أولًا للمتابعة.'], 403);
+    }
+}
+
+function requireAuthenticated(): void
 {
     if (!AdminController::authenticated()) {
         Response::json(['error' => 'يلزم تسجيل الدخول بصلاحيات الإدارة.'], 401);

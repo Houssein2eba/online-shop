@@ -17,3 +17,4 @@
 - [x] Step 5 — Build and verify the complete stack and document how to run it.
 - [x] Step 6 — Simplify the storefront to 10-item pagination, brand/RAM/core filters, laptop detail pages, and the requested color system.
 - [x] Step 7 — Localize the full site to Arabic RTL and make MRU the single product currency.
+- [x] Step 8 — Add a database-backed admin user, seed initial credentials locally, and require a password change on first sign-in.
