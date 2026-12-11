@@ -10,7 +10,7 @@ services:
       DB_DATABASE: ${MYSQL_DATABASE}
       DB_USERNAME: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
-      STORE_NAME: "${STORE_NAME:-Laptop Store}"
+      STORE_NAME: "${STORE_NAME:-متجر الحواسيب المحمولة}"
       OWNER_WHATSAPP: "${OWNER_WHATSAPP:-}"
       ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
@@ -44,7 +44,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - ./database/schema.sql:/schema/schema.sql:ro
-    command: ["sh", "-c", "mysql -h db -u root -p\"$$MYSQL_ROOT_PASSWORD\" \"$$MYSQL_DATABASE\" < /schema/schema.sql"]
+    command: ["sh", "-c", "mysql --default-character-set=utf8mb4 -h db -u root -p\"$$MYSQL_ROOT_PASSWORD\" \"$$MYSQL_DATABASE\" < /schema/schema.sql"]
     depends_on:
       db:
         condition: service_healthy

@@ -10,7 +10,7 @@ final class Request
         $body = json_decode(file_get_contents('php://input'), true);
 
         if (!is_array($body)) {
-            Response::json(['error' => 'Request body must be valid JSON.'], 400);
+            Response::json(['error' => 'يجب أن يكون محتوى الطلب بصيغة JSON صحيحة.'], 400);
         }
 
         return $body;

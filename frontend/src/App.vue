@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 
 const isAdminPage = window.location.pathname.startsWith('/admin')
 const isDetailsPage = ref(false)
-const storeName = ref('Laptop Store')
+const storeName = ref('متجر الحواسيب المحمولة')
 const whatsapp = ref('')
 const products = ref([])
 const filters = ref({ brands: [], rams: [], cores: [] })
@@ -25,7 +25,7 @@ function emptyProduct() {
     brand: '',
     category: '',
     price: '',
-    currency: 'USD',
+    currency: 'MRU',
     stock: 1,
     image_url: '',
     description: '',
@@ -44,7 +44,7 @@ async function request(path, options = {}) {
     headers,
   })
   const data = await response.json()
-  if (!response.ok) throw new Error(data.error || 'Something went wrong.')
+  if (!response.ok) throw new Error(data.error || 'حدث خطأ غير متوقع.')
   return data
 }
 
@@ -55,7 +55,12 @@ const pageNumbers = computed(() => {
 })
 
 function price(value, currency) {
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
+  return new Intl.NumberFormat('ar-MR', {
+    style: 'currency',
+    currency: 'MRU',
+    currencyDisplay: 'name',
+    maximumFractionDigits: 0,
+  }).format(value)
 }
 
 function specValue(product, keys) {
@@ -66,10 +71,33 @@ function specValue(product, keys) {
   return specification ? specification[1] : ''
 }
 
+function specLabel(key) {
+  const labels = {
+    memory: 'الذاكرة العشوائية',
+    ram: 'الذاكرة العشوائية',
+    processor: 'المعالج',
+    core: 'المعالج',
+    cpu: 'المعالج',
+    storage: 'التخزين',
+    disk: 'التخزين',
+    display: 'الشاشة',
+    graphics: 'بطاقة الرسومات',
+  }
+
+  return labels[key.toLowerCase()] || key
+}
+
+function specText(value) {
+  return String(value)
+    .replace(/\bGB\b/gi, 'جيجابايت')
+    .replace(/\bTB\b/gi, 'تيرابايت')
+    .replace(/\binch\b/gi, 'بوصة')
+}
+
 function whatsappLink(product) {
   if (!whatsapp.value) return ''
   const productUrl = new URL(`/laptops/${encodeURIComponent(product.slug)}`, window.location.origin).href
-  const message = `Hello, I would like to order the ${product.brand ? `${product.brand} ` : ''}${product.name} for ${price(product.price, product.currency)}. Product details: ${productUrl}`
+  const message = `مرحبًا، أود طلب ${product.brand ? `${product.brand} ` : ''}${product.name} بسعر ${price(product.price, product.currency)}. تفاصيل المنتج: ${productUrl}`
   return `https://wa.me/${whatsapp.value}?text=${encodeURIComponent(message)}`
 }
 
@@ -234,7 +262,7 @@ async function saveProduct() {
     brand: form.brand,
     category: form.category,
     price: Number(form.price),
-    currency: form.currency,
+    currency: 'MRU',
     stock: Number(form.stock),
     image_url: form.image_url,
     description: form.description,
@@ -255,7 +283,7 @@ async function saveProduct() {
 }
 
 async function deleteProduct(product) {
-  if (!window.confirm(`Delete ${product.name}?`)) return
+  if (!window.confirm(`هل تريد حذف ${product.name}؟`)) return
   admin.error = ''
   try {
     await request(`/admin/products/${product.id}`, { method: 'DELETE' })
@@ -289,54 +317,53 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
 <template>
   <div v-if="isAdminPage" class="admin-shell">
     <header class="admin-topbar">
-      <a class="brand admin-brand" href="/">{{ storeName.toUpperCase() }}</a>
-      <a class="back-link" href="/">View storefront <span aria-hidden="true">↗</span></a>
+      <a class="brand admin-brand" href="/">{{ storeName }}</a>
+      <a class="back-link" href="/">عرض المتجر <span aria-hidden="true">↗</span></a>
     </header>
 
     <main v-if="!admin.ready" class="login-panel">
-      <p class="eyebrow">STORE MANAGEMENT</p>
-      <h1>Welcome back.</h1>
-      <p class="muted">Sign in to manage your laptop listings.</p>
+      <p class="eyebrow">إدارة المتجر</p>
+      <h1>مرحبًا بعودتك</h1>
+      <p class="muted">سجّل الدخول لإدارة الحواسيب المعروضة.</p>
       <form class="admin-form login-form" @submit.prevent="login">
-        <label>Email address<input v-model="credentials.email" type="email" autocomplete="username" required /></label>
-        <label>Password<input v-model="credentials.password" type="password" autocomplete="current-password" required /></label>
+        <label>البريد الإلكتروني<input v-model="credentials.email" type="email" autocomplete="username" required /></label>
+        <label>كلمة المرور<input v-model="credentials.password" type="password" autocomplete="current-password" required /></label>
         <p v-if="admin.error" class="form-error" role="alert">{{ admin.error }}</p>
-        <button class="button button-dark" :disabled="admin.busy">{{ admin.busy ? 'Signing in…' : 'Sign in' }}</button>
+        <button class="button button-dark" :disabled="admin.busy">{{ admin.busy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول' }}</button>
       </form>
     </main>
 
     <main v-else class="admin-content">
       <div class="admin-heading">
-        <div><p class="eyebrow">STORE MANAGEMENT</p><h1>Your products</h1></div>
-        <button class="button button-light" @click="logout">Sign out</button>
+        <div><p class="eyebrow">إدارة المتجر</p><h1>الحواسيب والمنتجات</h1></div>
+        <button class="button button-light" @click="logout">تسجيل الخروج</button>
       </div>
       <p v-if="admin.error" class="form-error" role="alert">{{ admin.error }}</p>
       <form class="admin-form product-form" @submit.prevent="saveProduct">
         <div class="form-heading">
-          <div><p class="eyebrow">{{ editingId ? 'UPDATE LISTING' : 'NEW LISTING' }}</p><h2>{{ editingId ? 'Edit laptop' : 'Add a laptop' }}</h2></div>
-          <button v-if="editingId" type="button" class="text-button" @click="resetForm">Cancel edit</button>
+          <div><p class="eyebrow">{{ editingId ? 'تعديل منتج' : 'منتج جديد' }}</p><h2>{{ editingId ? 'تعديل الحاسوب' : 'إضافة حاسوب' }}</h2></div>
+          <button v-if="editingId" type="button" class="text-button" @click="resetForm">إلغاء التعديل</button>
         </div>
         <div class="form-grid">
-          <label>Product name<input v-model="form.name" required maxlength="160" /></label>
-          <label>Brand<input v-model="form.brand" /></label>
-          <label>Category<input v-model="form.category" placeholder="Gaming, Business…" /></label>
-          <label>Price<input v-model="form.price" type="number" min="0" step="0.01" required /></label>
-          <label>Currency<input v-model="form.currency" maxlength="3" required /></label>
-          <label>Stock<input v-model="form.stock" type="number" min="0" step="1" required /></label>
-          <label class="form-wide">Image URL<input v-model="form.image_url" type="url" /></label>
-          <label class="form-wide">Description<textarea v-model="form.description" rows="3"></textarea></label>
-          <label class="form-wide">Specifications <span class="label-hint">One per line, for example: Memory: 16 GB</span><textarea v-model="form.specificationsText" rows="4" placeholder="Processor: Intel Core i7&#10;Memory: 16 GB"></textarea></label>
+          <label>اسم المنتج<input v-model="form.name" required maxlength="160" /></label>
+          <label>العلامة التجارية<input v-model="form.brand" /></label>
+          <label>الفئة<input v-model="form.category" placeholder="أعمال، ألعاب…" /></label>
+          <label>السعر (أوقية موريتانية)<input v-model="form.price" type="number" min="0" step="1" required /></label>
+          <label>الكمية المتاحة<input v-model="form.stock" type="number" min="0" step="1" required /></label>
+          <label class="form-wide">رابط الصورة<input v-model="form.image_url" type="url" /></label>
+          <label class="form-wide">الوصف<textarea v-model="form.description" rows="3"></textarea></label>
+          <label class="form-wide">المواصفات <span class="label-hint">اكتب مواصفة واحدة في كل سطر</span><textarea v-model="form.specificationsText" rows="4" placeholder="المعالج: Intel Core i7&#10;الذاكرة: 16 جيجابايت"></textarea></label>
         </div>
-        <button class="button button-dark" :disabled="admin.busy">{{ admin.busy ? 'Saving…' : editingId ? 'Save changes' : 'Add product' }}</button>
+        <button class="button button-dark" :disabled="admin.busy">{{ admin.busy ? 'جارٍ الحفظ…' : editingId ? 'حفظ التعديلات' : 'إضافة المنتج' }}</button>
       </form>
 
       <section class="admin-list">
-        <div class="form-heading"><div><p class="eyebrow">INVENTORY</p><h2>{{ adminProducts.length }} listings</h2></div></div>
-        <div v-if="!adminProducts.length" class="empty-state">No products yet. Add your first laptop above.</div>
+        <div class="form-heading"><div><p class="eyebrow">المخزون</p><h2>{{ adminProducts.length }} منتج</h2></div></div>
+        <div v-if="!adminProducts.length" class="empty-state">لا توجد منتجات بعد. أضف أول حاسوب من النموذج أعلاه.</div>
         <article v-for="product in adminProducts" :key="product.id" class="admin-product">
           <img v-if="product.image_url" :src="product.image_url" :alt="product.name" />
-          <div class="admin-product-info"><strong>{{ product.name }}</strong><span>{{ product.brand }} · {{ product.category }} · {{ price(product.price, product.currency) }} · {{ product.stock }} in stock</span></div>
-          <div class="admin-actions"><button class="text-button" @click="editProduct(product)">Edit</button><button class="text-button delete-button" @click="deleteProduct(product)">Delete</button></div>
+          <div class="admin-product-info"><strong>{{ product.name }}</strong><span>{{ product.brand }} · {{ product.category }} · {{ price(product.price, product.currency) }} · {{ product.stock }} متوفر</span></div>
+          <div class="admin-actions"><button class="text-button" @click="editProduct(product)">تعديل</button><button class="text-button delete-button" @click="deleteProduct(product)">حذف</button></div>
         </article>
       </section>
     </main>
@@ -345,58 +372,58 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
   <div v-else class="store-shell">
     <header class="site-header">
       <a class="brand" href="/" @click.prevent="navigateToCatalog">
-        <span class="brand-mark">L</span>
+        <span class="brand-mark">م</span>
         <span>{{ storeName }}</span>
       </a>
-      <span class="header-caption">Laptops selected for work, study & play</span>
+      <span class="header-caption">حواسيب مختارة للعمل والدراسة والترفيه</span>
     </header>
 
     <main v-if="!isDetailsPage" class="catalog-main">
       <section class="catalog-intro">
         <div>
-          <p class="eyebrow">THE LAPTOP CATALOG</p>
-          <h1>Find your next laptop</h1>
-          <p class="intro-copy">Compare the specs, choose what fits, and message us to order.</p>
+          <p class="eyebrow">كتالوج الحواسيب المحمولة</p>
+          <h1>اختر حاسوبك المحمول</h1>
+          <p class="intro-copy">قارن المواصفات، اختر الأنسب، ثم تواصل معنا لإتمام الطلب.</p>
         </div>
-        <div class="catalog-count"><strong>{{ pagination.total }}</strong><span>laptops available</span></div>
+        <div class="catalog-count"><strong>{{ pagination.total }}</strong><span>حاسوب متاح</span></div>
       </section>
 
-      <section class="filter-panel" aria-label="Filter laptops">
+      <section class="filter-panel" aria-label="تصفية الحواسيب">
         <label class="filter-field">
-          <span>Brand</span>
-          <select v-model="activeFilters.brand" aria-label="Filter by brand" @change="applyFilters">
-            <option value="">All brands</option>
+          <span>العلامة التجارية</span>
+          <select v-model="activeFilters.brand" aria-label="تصفية حسب العلامة التجارية" @change="applyFilters">
+            <option value="">كل العلامات التجارية</option>
             <option v-for="brand in filters.brands" :key="brand" :value="brand">{{ brand }}</option>
           </select>
         </label>
         <label class="filter-field">
-          <span>Memory (RAM)</span>
-          <select v-model="activeFilters.ram" aria-label="Filter by memory" @change="applyFilters">
-            <option value="">Any memory</option>
-            <option v-for="ram in filters.rams" :key="ram" :value="String(ram)">{{ ram }} GB</option>
+          <span>الذاكرة العشوائية</span>
+          <select v-model="activeFilters.ram" aria-label="تصفية حسب الذاكرة العشوائية" @change="applyFilters">
+            <option value="">أي سعة</option>
+            <option v-for="ram in filters.rams" :key="ram" :value="String(ram)">{{ ram }} جيجابايت</option>
           </select>
         </label>
         <label class="filter-field">
-          <span>Processor / Core</span>
-          <select v-model="activeFilters.core" aria-label="Filter by processor" @change="applyFilters">
-            <option value="">Any processor</option>
+          <span>المعالج</span>
+          <select v-model="activeFilters.core" aria-label="تصفية حسب المعالج" @change="applyFilters">
+            <option value="">أي معالج</option>
             <option v-for="core in filters.cores" :key="core" :value="core">{{ core }}</option>
           </select>
         </label>
-        <button v-if="activeFilters.brand || activeFilters.ram || activeFilters.core" class="clear-filters" @click="clearFilters">Clear filters</button>
+        <button v-if="activeFilters.brand || activeFilters.ram || activeFilters.core" class="clear-filters" @click="clearFilters">مسح التصفية</button>
       </section>
 
       <section id="catalog-results" class="results-section" aria-live="polite">
         <div class="results-heading">
-          <h2>Available laptops</h2>
-          <p v-if="pagination.total">Showing {{ (pagination.page - 1) * pagination.perPage + 1 }}–{{ Math.min(pagination.page * pagination.perPage, pagination.total) }} of {{ pagination.total }}</p>
+          <h2>الحواسيب المتاحة</h2>
+          <p v-if="pagination.total">عرض {{ (pagination.page - 1) * pagination.perPage + 1 }}–{{ Math.min(pagination.page * pagination.perPage, pagination.total) }} من {{ pagination.total }}</p>
         </div>
         <p v-if="pageError" class="notice" role="alert">{{ pageError }}</p>
-        <div v-else-if="loading && !products.length" class="empty-state">Loading laptops…</div>
+        <div v-else-if="loading && !products.length" class="empty-state">جارٍ تحميل الحواسيب…</div>
         <div v-else-if="!products.length" class="empty-state">
-          <h3>No matching laptops</h3>
-          <p>Try changing a filter to see more results.</p>
-          <button class="button button-secondary" @click="clearFilters">Clear filters</button>
+          <h3>لا توجد حواسيب مطابقة</h3>
+          <p>جرّب تغيير خيارات التصفية لعرض نتائج أخرى.</p>
+          <button class="button button-secondary" @click="clearFilters">مسح التصفية</button>
         </div>
         <div v-else class="product-grid">
           <a
@@ -408,27 +435,27 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
           >
             <div class="card-image">
               <img v-if="product.image_url" :src="product.image_url" :alt="product.name" loading="lazy" decoding="async" />
-              <span v-else class="image-placeholder">Laptop image</span>
-              <span class="brand-chip">{{ product.brand || 'Laptop' }}</span>
+              <span v-else class="image-placeholder">صورة الحاسوب</span>
+              <span class="brand-chip">{{ product.brand || 'حاسوب' }}</span>
               <span class="card-arrow" aria-hidden="true">↗</span>
             </div>
             <div class="card-content">
               <h3>{{ product.name }}</h3>
               <div class="card-specs">
-                <span v-if="specValue(product, ['processor', 'core', 'cpu'])">{{ specValue(product, ['processor', 'core', 'cpu']) }}</span>
-                <span v-if="specValue(product, ['memory', 'ram'])">{{ specValue(product, ['memory', 'ram']) }} RAM</span>
-                <span v-if="specValue(product, ['storage', 'disk'])">{{ specValue(product, ['storage', 'disk']) }}</span>
+                <span v-if="specValue(product, ['processor', 'core', 'cpu', 'المعالج', 'النواة'])">{{ specText(specValue(product, ['processor', 'core', 'cpu', 'المعالج', 'النواة'])) }}</span>
+                <span v-if="specValue(product, ['memory', 'ram', 'الذاكرة', 'الذاكرة العشوائية', 'رام'])">{{ specText(specValue(product, ['memory', 'ram', 'الذاكرة', 'الذاكرة العشوائية', 'رام'])) }} رام</span>
+                <span v-if="specValue(product, ['storage', 'disk', 'التخزين'])">{{ specText(specValue(product, ['storage', 'disk', 'التخزين'])) }}</span>
               </div>
               <div class="card-footer">
                 <strong>{{ price(product.price, product.currency) }}</strong>
-                <span>{{ product.stock > 0 ? 'In stock' : 'Unavailable' }}</span>
+                <span>{{ product.stock > 0 ? 'متوفر' : 'غير متوفر' }}</span>
               </div>
             </div>
           </a>
         </div>
 
-        <nav v-if="pagination.totalPages > 1" class="pagination" aria-label="Laptop list pages">
-          <button class="page-button page-arrow" :disabled="pagination.page <= 1" @click="goToPage(pagination.page - 1)">Previous</button>
+        <nav v-if="pagination.totalPages > 1" class="pagination" aria-label="صفحات قائمة الحواسيب">
+          <button class="page-button page-arrow" :disabled="pagination.page <= 1" @click="goToPage(pagination.page - 1)">السابق</button>
           <div class="page-numbers">
             <button
               v-for="page in pageNumbers"
@@ -439,37 +466,37 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
               @click="goToPage(page)"
             >{{ page }}</button>
           </div>
-          <button class="page-button page-arrow" :disabled="pagination.page >= pagination.totalPages" @click="goToPage(pagination.page + 1)">Next</button>
+          <button class="page-button page-arrow" :disabled="pagination.page >= pagination.totalPages" @click="goToPage(pagination.page + 1)">التالي</button>
         </nav>
       </section>
     </main>
 
     <main v-else class="detail-main">
-      <a class="back-link" href="/" @click.prevent="navigateToCatalog"><span aria-hidden="true">←</span> Back to laptops</a>
+      <a class="back-link" href="/" @click.prevent="navigateToCatalog"><span aria-hidden="true">←</span> العودة إلى الحواسيب</a>
       <p v-if="pageError" class="notice" role="alert">{{ pageError }}</p>
-      <div v-else-if="loading && !currentProduct" class="empty-state">Loading laptop details…</div>
+      <div v-else-if="loading && !currentProduct" class="empty-state">جارٍ تحميل تفاصيل الحاسوب…</div>
       <section v-else-if="currentProduct" class="product-detail">
         <div class="detail-image">
           <img v-if="currentProduct.image_url" :src="currentProduct.image_url" :alt="currentProduct.name" />
-          <span v-else class="image-placeholder">Laptop image</span>
+          <span v-else class="image-placeholder">صورة الحاسوب</span>
           <span class="detail-brand">{{ currentProduct.brand }}</span>
         </div>
         <div class="detail-content">
-          <p class="eyebrow">LAPTOP DETAILS</p>
+          <p class="eyebrow">تفاصيل الحاسوب</p>
           <h1>{{ currentProduct.name }}</h1>
           <p class="detail-description">{{ currentProduct.description }}</p>
           <div class="detail-price-row">
             <strong class="detail-price">{{ price(currentProduct.price, currentProduct.currency) }}</strong>
-            <span class="availability"><i></i>{{ currentProduct.stock > 0 ? 'Available to order' : 'Currently unavailable' }}</span>
+            <span class="availability"><i></i>{{ currentProduct.stock > 0 ? 'متاح للطلب' : 'غير متاح حاليًا' }}</span>
           </div>
           <div class="specification-panel">
-            <h2>Specifications</h2>
+            <h2>المواصفات</h2>
             <dl>
               <div v-for="(value, key) in currentProduct.specifications" :key="key">
-                <dt>{{ key }}</dt><dd>{{ value }}</dd>
+                <dt>{{ specLabel(key) }}</dt><dd>{{ specText(value) }}</dd>
               </div>
-              <div><dt>Brand</dt><dd>{{ currentProduct.brand || '—' }}</dd></div>
-              <div><dt>Model</dt><dd>{{ currentProduct.name }}</dd></div>
+              <div><dt>العلامة التجارية</dt><dd>{{ currentProduct.brand || '—' }}</dd></div>
+              <div><dt>الموديل</dt><dd>{{ currentProduct.name }}</dd></div>
             </dl>
           </div>
           <a
@@ -478,18 +505,18 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
             :href="whatsappLink(currentProduct)"
             target="_blank"
             rel="noopener noreferrer"
-          ><span class="whatsapp-icon" aria-hidden="true">W</span> Order in WhatsApp <span aria-hidden="true">↗</span></a>
-          <p v-else-if="currentProduct.stock < 1" class="notice">This laptop is currently unavailable.</p>
-          <p v-else class="contact-hint">WhatsApp ordering is currently unavailable. Please try again later.</p>
-          <p class="order-note">Your message will include this laptop’s name, price, and details link.</p>
+          ><span class="whatsapp-icon" aria-hidden="true">☎</span> اطلب عبر واتساب <span aria-hidden="true">↗</span></a>
+          <p v-else-if="currentProduct.stock < 1" class="notice">هذا الحاسوب غير متاح حاليًا.</p>
+          <p v-else class="contact-hint">الطلب عبر واتساب غير متاح حاليًا، يُرجى المحاولة لاحقًا.</p>
+          <p class="order-note">ستتضمن رسالتك اسم الحاسوب وسعره ورابط تفاصيله.</p>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <a class="brand" href="/" @click.prevent="navigateToCatalog"><span class="brand-mark">L</span><span>{{ storeName }}</span></a>
-      <p>Questions or ready to order? Contact us on WhatsApp from any laptop’s detail page.</p>
-      <a href="/admin">Admin</a>
+      <a class="brand" href="/" @click.prevent="navigateToCatalog"><span class="brand-mark">م</span><span>{{ storeName }}</span></a>
+      <p>للاستفسار أو الطلب، تواصل معنا عبر واتساب من صفحة تفاصيل الحاسوب.</p>
+      <a href="/admin">الإدارة</a>
     </footer>
   </div>
 </template>

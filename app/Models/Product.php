@@ -184,7 +184,10 @@ final class Product
         return "CAST(REGEXP_SUBSTR(COALESCE(
             JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.RAM')),
             JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.Ram')),
-            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.Memory'))
+            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.Memory')),
+            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.\"الذاكرة\"')),
+            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.\"الذاكرة العشوائية\"')),
+            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.\"رام\"'))
         ), '[0-9]+') AS UNSIGNED)";
     }
 
@@ -193,7 +196,9 @@ final class Product
         return "COALESCE(
             JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.Processor')),
             JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.Core')),
-            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.CPU'))
+            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.CPU')),
+            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.\"المعالج\"')),
+            JSON_UNQUOTE(JSON_EXTRACT(specifications, '$.\"النواة\"'))
         )";
     }
 
@@ -217,6 +222,7 @@ final class Product
     {
         $product['id'] = (int) $product['id'];
         $product['price'] = (float) $product['price'];
+        $product['currency'] = 'MRU';
         $product['stock'] = (int) $product['stock'];
         $product['specifications'] = json_decode($product['specifications'] ?: '[]', true) ?: [];
 

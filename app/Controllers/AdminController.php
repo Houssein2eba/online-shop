@@ -17,10 +17,10 @@ final class AdminController
         $password = (string) ($data['password'] ?? '');
 
         if ($configuredEmail === '' || $configuredPassword === '') {
-            Response::json(['error' => 'Admin credentials are not configured.'], 503);
+            Response::json(['error' => 'بيانات دخول الإدارة غير مُعدّة.'], 503);
         }
         if (!hash_equals($configuredEmail, $email) || !hash_equals($configuredPassword, $password)) {
-            Response::json(['error' => 'Email or password is incorrect.'], 401);
+            Response::json(['error' => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'], 401);
         }
 
         $this->startSession();
@@ -51,7 +51,7 @@ final class AdminController
         }
         session_destroy();
 
-        Response::json(['message' => 'Signed out.']);
+        Response::json(['message' => 'تم تسجيل الخروج.']);
     }
 
     public static function authenticated(): bool

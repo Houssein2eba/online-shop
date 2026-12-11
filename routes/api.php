@@ -13,7 +13,7 @@ $products = new ProductController();
 
 if ($method === 'GET' && $path === '/config') {
     Response::json([
-        'storeName' => getenv('STORE_NAME') ?: 'Laptop Store',
+        'storeName' => getenv('STORE_NAME') ?: 'متجر الحواسيب المحمولة',
         'whatsapp' => preg_replace('/\D+/', '', getenv('OWNER_WHATSAPP') ?: ''),
     ]);
 }
@@ -51,18 +51,18 @@ if (preg_match('#^/admin/products(?:/(\d+))?$#', $path, $matches)) {
     }
 }
 
-Response::json(['error' => 'Endpoint not found.'], 404);
+Response::json(['error' => 'المسار المطلوب غير موجود.'], 404);
 
 function requireAdmin(): void
 {
     if (!AdminController::authenticated()) {
-        Response::json(['error' => 'Admin access required.'], 401);
+        Response::json(['error' => 'يلزم تسجيل الدخول بصلاحيات الإدارة.'], 401);
     }
 }
 
 function requireCsrf(): void
 {
     if (!AdminController::verifyCsrf()) {
-        Response::json(['error' => 'Security token is missing or invalid.'], 403);
+        Response::json(['error' => 'رمز الأمان مفقود أو غير صالح.'], 403);
     }
 }

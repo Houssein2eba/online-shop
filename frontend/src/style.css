@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Tahoma, Arial, ui-sans-serif, system-ui, sans-serif;
   color: #141a22;
   background: #f7f8fa;
   font-synthesis: none;
@@ -58,8 +58,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .card-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
 .laptop-card:hover .card-image img { transform: scale(1.025); }
 .image-placeholder { color: #667181; font-size: 14px; }
-.brand-chip { position: absolute; top: 12px; left: 12px; padding: 6px 9px; border: 1px solid #ffffff99; border-radius: 5px; color: var(--ink); background: #ffffffed; font-size: 11px; font-weight: 700; }
-.card-arrow { position: absolute; right: 12px; bottom: 12px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: var(--white); background: var(--green); font-size: 15px; }
+.brand-chip { position: absolute; top: 12px; inset-inline-start: 12px; padding: 6px 9px; border: 1px solid #ffffff99; border-radius: 5px; color: var(--ink); background: #ffffffed; font-size: 11px; font-weight: 700; }
+.card-arrow { position: absolute; inset-inline-end: 12px; bottom: 12px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: var(--white); background: var(--green); font-size: 15px; }
 .card-content { padding: 16px; }
 .card-content h3 { margin: 0; color: var(--ink); font-size: 17px; line-height: 1.35; letter-spacing: -.02em; }
 .card-specs { min-height: 38px; display: flex; flex-wrap: wrap; align-content: start; gap: 7px; margin-top: 12px; }
@@ -94,7 +94,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .product-detail { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 48px; align-items: start; }
 .detail-image { position: relative; min-height: 380px; aspect-ratio: 1.2; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #eef1f4; }
 .detail-image img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
-.detail-brand { position: absolute; top: 16px; left: 16px; padding: 7px 10px; border-radius: 5px; color: var(--ink); background: #fff; font-size: 12px; font-weight: 700; }
+.detail-brand { position: absolute; top: 16px; inset-inline-start: 16px; padding: 7px 10px; border-radius: 5px; color: var(--ink); background: #fff; font-size: 12px; font-weight: 700; }
 .detail-content { padding-top: 5px; }
 .detail-content h1 { font-size: clamp(30px, 3.4vw, 40px); }
 .detail-description { margin: 14px 0 22px; color: var(--muted); font-size: 14px; line-height: 1.65; }
@@ -177,8 +177,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .product-grid { grid-template-columns: 1fr; gap: 14px; }
   .laptop-card { display: grid; grid-template-columns: minmax(110px, 35%) 1fr; align-items: stretch; }
   .card-image { min-height: 140px; height: 100%; aspect-ratio: auto; }
-  .brand-chip { top: 8px; left: 8px; padding: 5px 7px; font-size: 10px; }
-  .card-arrow { right: 8px; bottom: 8px; width: 25px; height: 25px; }
+  .brand-chip { top: 8px; inset-inline-start: 8px; padding: 5px 7px; font-size: 10px; }
+  .card-arrow { inset-inline-end: 8px; bottom: 8px; width: 25px; height: 25px; }
   .card-content { display: flex; flex-direction: column; justify-content: center; padding: 12px; }
   .card-content h3 { font-size: 15px; }
   .card-specs { min-height: auto; gap: 5px; margin-top: 8px; }
