@@ -16,6 +16,13 @@ const configLoaded = ref(false)
 const admin = reactive({ ready: false, mustChangePassword: false, email: '', csrfToken: '', error: '', busy: false })
 const credentials = reactive({ email: '', password: '' })
 const passwordChange = reactive({ newPassword: '', confirmPassword: '' })
+const mainImageFile = ref(null)
+const mainImagePreview = ref('')
+const subImageFiles = ref([])
+const subImagePreviews = ref([])
+const mainImageInput = ref(null)
+const subImageInput = ref(null)
+const selectedDetailImage = ref('')
 const form = reactive(emptyProduct())
 const editingId = ref(null)
 const adminProducts = ref([])
@@ -29,13 +36,15 @@ function emptyProduct() {
     currency: 'MRU',
     stock: 1,
     image_url: '',
+    gallery_images: [],
     description: '',
     specificationsText: '',
   }
 }
 
 async function request(path, options = {}) {
-  const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers }
+  const isFormData = options.body instanceof FormData
+  const headers = { ...(options.body && !isFormData ? { 'Content-Type': 'application/json' } : {}), ...options.headers }
   if (options.method && options.method !== 'GET' && admin.csrfToken) {
     headers['X-CSRF-Token'] = admin.csrfToken
   }
@@ -151,6 +160,7 @@ async function loadProduct(slug) {
   loading.value = true
   pageError.value = ''
   currentProduct.value = null
+  selectedDetailImage.value = ''
   try {
     if (!configLoaded.value) {
       const config = await request('/config')
@@ -173,6 +183,7 @@ function openProduct(event, product) {
   window.history.pushState({}, '', `/laptops/${encodeURIComponent(product.slug)}`)
   isDetailsPage.value = true
   currentProduct.value = product
+  selectedDetailImage.value = ''
   window.scrollTo({ top: 0, behavior: 'auto' })
   loadProduct(product.slug)
 }
@@ -181,6 +192,7 @@ function navigateToCatalog() {
   if (window.location.pathname !== '/') window.history.pushState({}, '', '/')
   isDetailsPage.value = false
   currentProduct.value = null
+  selectedDetailImage.value = ''
   pageError.value = ''
   pagination.page = 1
   window.scrollTo({ top: 0, behavior: 'auto' })
@@ -264,6 +276,7 @@ async function loadAdminProducts() {
 }
 
 function editProduct(product) {
+  clearImagePreviews()
   editingId.value = product.id
   Object.assign(form, {
     ...product,
@@ -272,7 +285,32 @@ function editProduct(product) {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+function clearImagePreviews() {
+  if (mainImagePreview.value) URL.revokeObjectURL(mainImagePreview.value)
+  subImagePreviews.value.forEach((preview) => URL.revokeObjectURL(preview))
+  mainImageFile.value = null
+  mainImagePreview.value = ''
+  subImageFiles.value = []
+  subImagePreviews.value = []
+  if (mainImageInput.value) mainImageInput.value.value = ''
+  if (subImageInput.value) subImageInput.value.value = ''
+}
+
+function setMainImage(event) {
+  if (mainImagePreview.value) URL.revokeObjectURL(mainImagePreview.value)
+  const file = event.target.files?.[0] || null
+  mainImageFile.value = file
+  mainImagePreview.value = file ? URL.createObjectURL(file) : ''
+}
+
+function setSubImages(event) {
+  subImagePreviews.value.forEach((preview) => URL.revokeObjectURL(preview))
+  subImageFiles.value = Array.from(event.target.files || [])
+  subImagePreviews.value = subImageFiles.value.map((file) => URL.createObjectURL(file))
+}
+
 function resetForm() {
+  clearImagePreviews()
   editingId.value = null
   Object.assign(form, emptyProduct())
 }
@@ -287,21 +325,22 @@ function parseSpecifications(text) {
 async function saveProduct() {
   admin.error = ''
   admin.busy = true
-  const payload = {
-    name: form.name,
-    brand: form.brand,
-    category: form.category,
-    price: Number(form.price),
-    currency: 'MRU',
-    stock: Number(form.stock),
-    image_url: form.image_url,
-    description: form.description,
-    specifications: parseSpecifications(form.specificationsText),
-  }
+  const payload = new FormData()
+  payload.append('name', form.name)
+  payload.append('brand', form.brand)
+  payload.append('category', form.category)
+  payload.append('price', String(Number(form.price)))
+  payload.append('currency', 'MRU')
+  payload.append('stock', String(Number(form.stock)))
+  payload.append('description', form.description)
+  payload.append('specifications', JSON.stringify(parseSpecifications(form.specificationsText)))
+  if (editingId.value) payload.append('_method', 'PUT')
+  if (mainImageFile.value) payload.append('mainImage', mainImageFile.value)
+  subImageFiles.value.forEach((file) => payload.append('subImages[]', file))
   try {
     await request(editingId.value ? `/admin/products/${editingId.value}` : '/admin/products', {
-      method: editingId.value ? 'PUT' : 'POST',
-      body: JSON.stringify(payload),
+      method: 'POST',
+      body: payload,
     })
     resetForm()
     await loadAdminProducts()
@@ -343,7 +382,10 @@ onMounted(() => {
   }
 })
 
-onUnmounted(() => window.removeEventListener('popstate', onPopState))
+onUnmounted(() => {
+  window.removeEventListener('popstate', onPopState)
+  clearImagePreviews()
+})
 </script>
 
 <template>
@@ -394,7 +436,8 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
           <label>الفئة<input v-model="form.category" placeholder="أعمال، ألعاب…" /></label>
           <label>السعر (أوقية موريتانية)<input v-model="form.price" type="number" min="0" step="1" required /></label>
           <label>الكمية المتاحة<input v-model="form.stock" type="number" min="0" step="1" required /></label>
-          <label class="form-wide">رابط الصورة<input v-model="form.image_url" type="url" /></label>
+          <label class="form-wide">الصورة الرئيسية<input ref="mainImageInput" type="file" accept="image/jpeg,image/png,image/webp" :required="!editingId" @change="setMainImage" /><img v-if="mainImagePreview || form.image_url" class="upload-main-preview" :src="mainImagePreview || form.image_url" alt="معاينة الصورة الرئيسية" /></label>
+          <label class="form-wide">صور إضافية (من 1 إلى 6 صور عند إضافة منتج)<input ref="subImageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple :required="!editingId" @change="setSubImages" /><span class="label-hint">JPG أو PNG أو WebP، بحد أقصى 5 ميجابايت للصورة. رفع صور جديدة يستبدل الصور الإضافية الحالية.</span><span v-if="!subImagePreviews.length && form.gallery_images.length" class="label-hint">{{ form.gallery_images.length }} صورة إضافية محفوظة</span><div v-if="subImagePreviews.length || form.gallery_images.length" class="upload-preview-grid"><img v-for="(image, index) in (subImagePreviews.length ? subImagePreviews : form.gallery_images)" :key="image" :src="image" :alt="`معاينة الصورة الإضافية ${index + 1}`" /></div></label>
           <label class="form-wide">الوصف<textarea v-model="form.description" rows="3"></textarea></label>
           <label class="form-wide">المواصفات <span class="label-hint">اكتب مواصفة واحدة في كل سطر</span><textarea v-model="form.specificationsText" rows="4" placeholder="المعالج: Intel Core i7&#10;الذاكرة: 16 جيجابايت"></textarea></label>
         </div>
@@ -520,10 +563,20 @@ onUnmounted(() => window.removeEventListener('popstate', onPopState))
       <p v-if="pageError" class="notice" role="alert">{{ pageError }}</p>
       <div v-else-if="loading && !currentProduct" class="empty-state">جارٍ تحميل تفاصيل الحاسوب…</div>
       <section v-else-if="currentProduct" class="product-detail">
-        <div class="detail-image">
-          <img v-if="currentProduct.image_url" :src="currentProduct.image_url" :alt="currentProduct.name" />
-          <span v-else class="image-placeholder">صورة الحاسوب</span>
-          <span class="detail-brand">{{ currentProduct.brand }}</span>
+        <div class="detail-gallery">
+          <div class="detail-image">
+            <img v-if="selectedDetailImage || currentProduct.image_url" :src="selectedDetailImage || currentProduct.image_url" :alt="currentProduct.name" />
+            <span v-else class="image-placeholder">صورة الحاسوب</span>
+            <span class="detail-brand">{{ currentProduct.brand }}</span>
+          </div>
+          <div v-if="currentProduct.gallery_images && currentProduct.gallery_images.length" class="detail-thumbnails" role="group" aria-label="صور الحاسوب">
+            <button type="button" class="detail-thumbnail" :class="{ 'detail-thumbnail-active': !selectedDetailImage }" aria-label="عرض الصورة الرئيسية" @click="selectedDetailImage = ''">
+              <img :src="currentProduct.image_url" :alt="`${currentProduct.name} - الصورة الرئيسية`" />
+            </button>
+            <button v-for="(image, index) in currentProduct.gallery_images" :key="image" type="button" class="detail-thumbnail" :class="{ 'detail-thumbnail-active': selectedDetailImage === image }" :aria-label="`عرض الصورة ${index + 2}`" @click="selectedDetailImage = image">
+              <img :src="image" :alt="`${currentProduct.name} - الصورة ${index + 2}`" />
+            </button>
+          </div>
         </div>
         <div class="detail-content">
           <p class="eyebrow">تفاصيل الحاسوب</p>

@@ -6,5 +6,6 @@ IMPLEMENTATION_STEPS.md
 README.md
 frontend/node_modules
 frontend/dist
+public/uploads/products/*
 vendor
 *.log

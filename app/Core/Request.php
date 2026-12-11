@@ -7,6 +7,11 @@ final class Request
 {
     public static function body(): array
     {
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+        if (str_starts_with(strtolower($contentType), 'multipart/form-data')) {
+            return $_POST;
+        }
+
         $body = json_decode(file_get_contents('php://input'), true);
 
         if (!is_array($body)) {

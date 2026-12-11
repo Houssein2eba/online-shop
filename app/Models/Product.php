@@ -113,8 +113,8 @@ final class Product
     {
         $slug = $this->slug($data['name']) . '-' . bin2hex(random_bytes(3));
         $statement = Database::connection()->prepare(
-            'INSERT INTO products (name, slug, brand, category, price, currency, description, specifications, image_url, stock)
-             VALUES (:name, :slug, :brand, :category, :price, :currency, :description, :specifications, :image_url, :stock)'
+            'INSERT INTO products (name, slug, brand, category, price, currency, description, specifications, image_url, gallery_images, stock)
+             VALUES (:name, :slug, :brand, :category, :price, :currency, :description, :specifications, :image_url, :gallery_images, :stock)'
         );
         $statement->execute($this->values($data, $slug));
 
@@ -134,7 +134,7 @@ final class Product
         $statement = Database::connection()->prepare(
             'UPDATE products SET name = :name, slug = :slug, brand = :brand, category = :category,
              price = :price, currency = :currency, description = :description, specifications = :specifications,
-             image_url = :image_url, stock = :stock WHERE id = :id'
+             image_url = :image_url, gallery_images = :gallery_images, stock = :stock WHERE id = :id'
         );
         $values = $this->values($data, $slug);
         $values['id'] = $id;
@@ -214,6 +214,7 @@ final class Product
             'description' => $data['description'],
             'specifications' => json_encode($data['specifications'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             'image_url' => $data['image_url'],
+            'gallery_images' => json_encode($data['gallery_images'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             'stock' => $data['stock'],
         ];
     }
@@ -225,6 +226,7 @@ final class Product
         $product['currency'] = 'MRU';
         $product['stock'] = (int) $product['stock'];
         $product['specifications'] = json_decode($product['specifications'] ?: '[]', true) ?: [];
+        $product['gallery_images'] = json_decode($product['gallery_images'] ?? '[]', true) ?: [];
 
         return $product;
     }
