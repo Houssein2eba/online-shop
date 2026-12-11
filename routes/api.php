@@ -6,6 +6,9 @@ use App\Controllers\ProductController;
 use App\Core\Response;
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($method === 'POST' && strtoupper((string) ($_POST['_method'] ?? '')) === 'PUT') {
+    $method = 'PUT';
+}
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = preg_replace('#^/api#', '', $path);
 $admin = new AdminController();

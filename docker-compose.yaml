@@ -5,6 +5,8 @@ services:
       dockerfile: dockerfile
     ports:
       - "8080:80"
+    volumes:
+      - ./public/uploads/products:/var/www/html/public/uploads/products
     environment:
       DB_HOST: db
       DB_DATABASE: ${MYSQL_DATABASE}

@@ -18,12 +18,29 @@ CREATE TABLE IF NOT EXISTS products (
     description TEXT NOT NULL,
     specifications JSON NOT NULL,
     image_url VARCHAR(2048) NOT NULL DEFAULT '',
+    gallery_images JSON NULL,
     stock INT UNSIGNED NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX products_category_idx (category),
     INDEX products_stock_idx (stock)
 );
+
+SET @gallery_images_column_exists = (
+    SELECT COUNT(*)
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'products'
+      AND COLUMN_NAME = 'gallery_images'
+);
+SET @gallery_images_migration = IF(
+    @gallery_images_column_exists = 0,
+    'ALTER TABLE products ADD COLUMN gallery_images JSON NULL AFTER image_url',
+    'SELECT 1'
+);
+PREPARE add_gallery_images_column FROM @gallery_images_migration;
+EXECUTE add_gallery_images_column;
+DEALLOCATE PREPARE add_gallery_images_column;
 
 INSERT INTO products (name, slug, brand, category, price, currency, description, specifications, image_url, stock)
 VALUES
