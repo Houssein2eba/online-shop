@@ -45,3 +45,7 @@ The admin session uses an HTTP-only, same-site cookie and a CSRF token for write
 ## Local frontend development
 
 The frontend is built inside the Docker image, so Node.js is not required on the host. For a separate Vite dev server, install Node.js, run `npm install` in `frontend/`, then `npm run dev`. The PHP API must also be reachable at `/api` from the dev server; configure a Vite proxy to the local PHP server when developing outside Docker.
+
+## Continuous integration
+
+GitHub Actions runs on pushes, pull requests, and manual dispatch. The workflow validates Docker Compose configuration and the container entrypoint, builds the full application image (including the Vue production build), and lints the PHP source files.
