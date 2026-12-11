@@ -19,3 +19,4 @@
 - [x] Step 7 — Localize the full site to Arabic RTL and make MRU the single product currency.
 - [x] Step 8 — Add a database-backed admin user, seed initial credentials locally, and require a password change on first sign-in.
 - [x] Step 9 — Require and persist a main product image plus additional gallery images.
+- [x] Step 10 — Add GitHub Actions CI for Compose validation, PHP linting, and production image builds.

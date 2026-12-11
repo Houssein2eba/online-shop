@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate application
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose configuration
+        run: docker compose --env-file .env.example config --quiet
+
+      - name: Check entrypoint shell syntax
+        run: sh -n docker-entrypoint.sh
+
+      - name: Build application image
+        run: docker build --file dockerfile --tag laptop-store:ci .
+
+      - name: Lint PHP files
+        run: docker run --rm --entrypoint sh laptop-store:ci -lc "find app database public routes -type f -name '*.php' -print0 | xargs -0 -n1 php -l"
